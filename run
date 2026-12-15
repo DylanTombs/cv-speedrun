@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run the CV speedrun. First run sets up a local Python env.
+set -euo pipefail
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [[ ! -x "$DIR/.venv/bin/python" ]]; then
+  echo "Setting up Python environment (first run only)…"
+  python3.13 -m venv "$DIR/.venv"
+  "$DIR/.venv/bin/pip" install -q -r "$DIR/requirements.txt"
+fi
+cd "$DIR"
+exec "$DIR/.venv/bin/python" -m cvspeedrun "$@"
