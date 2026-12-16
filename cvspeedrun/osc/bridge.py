@@ -17,6 +17,7 @@ Uses the same pipeline as the attractor demo: right hand = movement (Manipulator
   /lens/active         1 while both hands frame a lens
   /lens/c0x ... c3y    lens corners, 0..1 (y down), convex order
   /lens/effect         lens effect index (press E in the preview window)
+  /show/index          which TouchDesigner effect to show, 0-3 (press 1-4 in the preview window)
   /hand/count          hands visible
 """
 import argparse
@@ -87,7 +88,7 @@ def _preview(frame, hands, m, ctl, port) -> np.ndarray:
     img = darken(frame, 0.3)
     for hnd in hands:
         skeleton(img, hnd, accent_tip=False)
-    put(img, f"OSC -> 127.0.0.1:{port}", 28, 30, 18, C.WHITE, kind="light")
+    put(img, f"OSC -> 127.0.0.1:{port}    1 attractor  2 tree  3 lens  4 depth    e lens effect", 28, 30, 18, C.WHITE, kind="light")
     put(img, f"move {'HOLD' if m.holding else '-'}  zoom x{m.scale / 210:.2f}   "
              f"control {'ON' if ctl else '-'}" + (f"  pinch {int(ctl.pinching)}" if ctl else ""), 28, 58, 14, C.SOFT, kind="light")
     return img
@@ -102,7 +103,7 @@ def run(port: int, host: str, show: bool) -> None:
     manip, controls = Manipulator((C.CAM_W / 2, C.CAM_H / 2), base, rotation(0.0, 0.0)), ControlHand()
     lens_smooth = SlotSmoother(min_cutoff=1.0, beta=0.006)
     t0 = last = time.perf_counter()
-    seq = taps = effect = 0
+    seq = taps = effect = show = 0
     print(f"streaming hand gestures as OSC to {host}:{port} (q in the preview window or Ctrl-C to stop)")
     try:
         if show:
@@ -126,6 +127,7 @@ def run(port: int, host: str, show: bool) -> None:
             if corners is not None:
                 quad = as_quad(np.array([lens_smooth(0, f"c{i}", c, dt) for i, c in enumerate(corners)]))
             msgs = frame_messages(manip, ctl, len(hands), w, h, base, taps) + lens_messages(quad, effect, w, h)
+            msgs.append(message("/show/index", show))
             sock.sendto(bundle(msgs), (host, port))
             if show:
                 cv2.imshow(WINDOW, _preview(frame, hands, manip, ctl, port))
@@ -134,6 +136,8 @@ def run(port: int, host: str, show: bool) -> None:
                     return
                 if key in (ord("e"), ord("E")):
                     effect = (effect + 1) % LENS_EFFECTS
+                if ord("1") <= key <= ord("4"):
+                    show = key - ord("1")
     except RuntimeError as err:
         raise SystemExit(f"{HELP} ({err})")
     finally:

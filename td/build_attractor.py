@@ -21,13 +21,13 @@ def hand_transform(geo, base_scale):
          scale=f"{base_scale} * {ch('move_zoom')}")
 
 
-def build():
+def build(viewer=True):
     hands()
     comp = container("cvs_attractor")
     cb = text_dat(comp, "lorenz_callbacks", open(os.path.join(HERE, "callbacks", "lorenz.py")).read(), 0, 1)
     lor = mk(comp, "scriptCHOP", "lorenz", 0, 0)
     setp(lor, callbacks=cb.path)
-    every_frame(comp, [lor], 0, 3)
+    every_frame(comp, [lor], 0, 3, show_index=0)
     mat = glow_mat(comp, "glow", 1, 1)
     trail = dot_geo(comp, "trail", lor, 0.012, mat, 1, 0)
     hand_transform(trail, 2.2)
@@ -46,7 +46,8 @@ def build():
     glow = bloom(comp, r, 3, 0)
     feed = camera_feed(comp, 0.45, 0, 5)
     out = composite_add(comp, glow, feed, 5, 0)
-    finish(comp, out, "attractor", 6, 0)
+    finish(comp, out, "attractor", 6, 0, viewer=viewer)
 
 
-build()
+if __name__ in ("__main__", "<run_path>"):
+    build()

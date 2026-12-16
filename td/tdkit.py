@@ -11,6 +11,7 @@ import td
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = "/project1"
 HANDS = f"{ROOT}/cvs_hands"
+SHOW = f"{ROOT}/cvs_show"           # switcher; its state CHOP holds the selected effect + lens effect
 OSC_PORT = 7000
 W, H = 1280, 720
 ORTHO_W = 16.0                      # scene units across the frame; height = 9
@@ -51,7 +52,7 @@ def expr(o, **kw):
             continue
         try:
             p.expr = v
-            p.mode = td.ParMode.EXPRESSION
+            p.mode = type(p.mode).EXPRESSION  # ParMode isn't exposed on the td module in every build
         except Exception as err:
             issues.append(f"{o.path}.{k} expr {v!r}: {err}")
 
@@ -86,7 +87,7 @@ DEFAULTS = {
     "move_rx": 0.0, "move_ry": 0.0, "move_rz": 0.0, "move_spin": 0.0,
     "control_active": 0, "control_spread": 0.6, "control_dial": 0.0,
     "control_pinch": 0, "control_tap": 0, "control_taps": 0, "hand_count": 0,
-    "lens_active": 0, "lens_effect": 0,
+    "lens_active": 0, "lens_effect": 0, "show_index": 0,
 }
 for i in range(4):
     DEFAULTS["lens_c%dx" % i] = 0.5
@@ -112,6 +113,9 @@ def hands():
     root = td.op(ROOT)
     comp = root.op("cvs_hands")
     if comp is not None:
+        cb = comp.op("adapter_callbacks")
+        if cb is not None and cb.text != ADAPTER:
+            cb.text = ADAPTER  # pick up new channels after an update
         return comp.op("out")
     comp = mk(root, "baseCOMP", "cvs_hands", 0, 0)
     osc = mk(comp, "oscinCHOP", "osc", 0, 0)
@@ -125,6 +129,11 @@ def hands():
     return out
 
 
+def state(name):
+    """Expression reading the switcher state (set by keys 1-4 / E inside TouchDesigner)."""
+    return f"(op('{SHOW}/state')['{name}'] if op('{SHOW}/state') is not None else 0)"
+
+
 def ch(name):
     """Expression reading a hands channel, e.g. ch('move_zoom')."""
     return f"op('{HANDS}/out')['{name}']"
@@ -132,9 +141,15 @@ def ch(name):
 
 # ---------------------------------------------------------------- 3D + render helpers
 
-def every_frame(parent, targets, x=0, y=3):
-    """Execute DAT that force-cooks the given operators each frame (for time-based Script CHOPs)."""
-    code = "def onFrameStart(frame):\n" + "".join(f"    op('{t.path}').cook(force=True)\n" for t in targets)
+def every_frame(parent, targets, x=0, y=3, show_index=None):
+    """Execute DAT that force-cooks the given operators each frame (for time-based Script CHOPs).
+    With show_index, only while that effect is the one selected in the switcher (keys 1-4)."""
+    guard = ""
+    if show_index is not None:
+        guard = (f"    s = op('{SHOW}/state')\n"
+                 f"    if s is not None and s['index'] is not None and int(s['index'].eval()) != {show_index}:\n"
+                 f"        return\n")
+    code = "def onFrameStart(frame):\n" + guard + "".join(f"    op('{t.path}').cook(force=True)\n" for t in targets)
     ex = mk(parent, "executeDAT", "tick", x, y)
     ex.text = code
     setp(ex, framestart=True, active=True)
@@ -158,8 +173,8 @@ def dot_geo(parent, name, chop, radius, mat, x=0, y=0):
 def glow_mat(parent, name, x=0, y=0):
     """Additive, unlit material: overlapping dots add up into glow."""
     m = mk(parent, "constantMAT", name, x, y)
-    setp(m, colorr=1, colorg=1, colorb=1, alpha=1, blending=True, srcblend="one", destblend="one",
-         depthtest=False, writedepth=False)
+    setp(m, colorr=0.45, colorg=0.45, colorb=0.45, alpha=1, blending=True, srcblend="one", destblend="one",
+         depthtest=False)
     return m
 
 
@@ -194,9 +209,31 @@ def bloom(parent, src, x=0, y=0):
     return add
 
 
+BUILTIN_CAMERA = ("facetime", "built-in", "builtin", "macbook")
+
+
+def pick_builtin_camera(cam):
+    """Choose the Mac's own camera, never an iPhone (Continuity Camera) that happens to be listed first."""
+    p = getattr(cam.par, "device", None)
+    if p is None:
+        issues.append(f"{cam.path}: no 'device' parameter to pick the camera")
+        return
+    try:
+        options = list(zip(p.menuNames, p.menuLabels))
+    except Exception as err:
+        issues.append(f"{cam.path}: could not list cameras: {err}")
+        return
+    for name, label in options:
+        if any(k in label.lower() for k in BUILTIN_CAMERA):
+            p.val = name
+            return
+    issues.append(f"{cam.path}: no built-in camera among {[label for _, label in options]}")
+
+
 def camera_feed(parent, dim=0.6, x=0, y=0):
     """Webcam, mirrored like the tracker's preview, dimmed so the effect reads."""
     cam = mk(parent, "videodeviceinTOP", "webcam", x, y)
+    pick_builtin_camera(cam)
     flip = mk(parent, "flipTOP", "mirror", x + 1, y)
     setp(flip, flipx=True)
     wire(cam, flip)
@@ -214,15 +251,39 @@ def composite_add(parent, a, b, x=0, y=0, name="comp"):
     return c
 
 
-def finish(parent, last, title, x=0, y=0):
+REPORT = os.path.join(REPO, "cache", "td_report.txt")
+
+
+def dump(ops, title):
+    """Append this build's issues + the real parameter names of key operators to cache/td_report.txt,
+    so they can be read outside TouchDesigner."""
+    os.makedirs(os.path.dirname(REPORT), exist_ok=True)
+    with open(REPORT, "a") as f:
+        f.write(f"===== {title} ({td.app.build if hasattr(td, 'app') else '?'})\n")
+        f.write("issues:\n" + ("\n".join("  " + i for i in issues) or "  none") + "\n")
+        for o in ops:
+            try:
+                names = sorted(p.name for p in o.pars())
+                f.write(f"{o.OPType} {o.path}: {' '.join(names)}\n")
+            except Exception as err:
+                f.write(f"{o}: could not list pars: {err}\n")
+
+
+def finish(parent, last, title, x=0, y=0, viewer=True):
     out = mk(parent, "nullTOP", "OUT", x, y)
     wire(last, out)
     report = "\n".join(issues) if issues else "no issues"
     text_dat(parent, "build_report", report, x, y + 2)
     print(f"[{title}] built in {parent.path}. Viewer: {out.path}")
     print(f"[{title}] {len(issues)} issue(s):" + ("" if not issues else "\n  " + "\n  ".join(issues)))
-    try:
-        out.openViewer()
-    except Exception:
-        pass
+    dump([o for o in parent.children if o.OPType in WATCH], title)
+    if viewer:
+        try:
+            out.openViewer()
+        except Exception:
+            pass
     return out
+
+
+WATCH = {"geometryCOMP", "constantMAT", "levelTOP", "renderTOP", "bloomTOP", "compositeTOP", "glslTOP",
+         "cameraCOMP", "videodeviceinTOP", "scriptCHOP", "executeDAT", "resolutionTOP", "moviefileinTOP"}

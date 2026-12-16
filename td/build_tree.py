@@ -16,7 +16,7 @@ from tdkit import (bloom, camera_feed, ch, composite_add, container, dot_geo, ev
                    glow_mat, hands, mk, ortho_camera, render, setp, text_dat)
 
 
-def build():
+def build(viewer=True):
     hands()
     comp = container("cvs_tree")
     tcb = text_dat(comp, "tree_callbacks", open(os.path.join(HERE, "callbacks", "tree.py")).read(), 0, 1)
@@ -25,7 +25,7 @@ def build():
     scb = text_dat(comp, "snow_callbacks", open(os.path.join(HERE, "callbacks", "snow.py")).read(), 0, 3)
     snow = mk(comp, "scriptCHOP", "snow", 0, 2)
     setp(snow, callbacks=scb.path)
-    every_frame(comp, [tree, snow], 0, 5)
+    every_frame(comp, [tree, snow], 0, 5, show_index=1)
     mat = glow_mat(comp, "glow", 1, 1)
     tgeo = dot_geo(comp, "tree_geo", tree, 0.014, mat, 1, 0)
     expr(tgeo, tx=ch("td_x"), ty=ch("td_y"), rx=ch("td_rx"), ry=f"{ch('td_ry')} + absTime.seconds * 12",
@@ -36,7 +36,8 @@ def build():
     glow = bloom(comp, r, 3, 0)
     feed = camera_feed(comp, 0.5, 0, 7)
     out = composite_add(comp, glow, feed, 5, 0)
-    finish(comp, out, "tree", 6, 0)
+    finish(comp, out, "tree", 6, 0, viewer=viewer)
 
 
-build()
+if __name__ in ("__main__", "<run_path>"):
+    build()

@@ -35,7 +35,7 @@ def movie(comp, name, path, x, y):
     return small
 
 
-def build():
+def build(viewer=True):
     hands()
     comp = container("cvs_depth")
     clip = find_clip()
@@ -49,7 +49,7 @@ def build():
     cb = text_dat(comp, "cloud_callbacks", open(os.path.join(HERE, "callbacks", "cloud.py")).read(), 2, 2)
     cloud = mk(comp, "scriptCHOP", "cloud", 2, 0)
     setp(cloud, callbacks=cb.path)
-    every_frame(comp, [cloud], 2, 4)
+    every_frame(comp, [cloud], 2, 4, show_index=3)
     mat = glow_mat(comp, "glow", 3, 1)
     setp(mat, destblend="oneminussrcalpha")  # normal blending: keep the video colours true
     geo = dot_geo(comp, "points", cloud, 0.055, mat, 3, 0)
@@ -57,7 +57,8 @@ def build():
     cam = ortho_camera(comp, 4, 1)
     r = render(comp, [geo], cam, 4, 0)
     glow = bloom(comp, r, 5, 0)
-    finish(comp, glow, "depth cloud", 7, 0)
+    finish(comp, glow, "depth cloud", 7, 0, viewer=viewer)
 
 
-build()
+if __name__ in ("__main__", "<run_path>"):
+    build()

@@ -75,8 +75,11 @@ def frame(st, lay, now, active, spread, taps):
         size[lit] = 2.2
         if wave > 1.0:
             colour[-1], size[-1] = STAR * 1.6, 9.0 + 1.5 * np.sin(now * 3)
-    colour[-1] = colour[-1] if st["lit_at"] is not None and size[-1] > 2 else WARM * 0.3
-    colour *= k[:, None] * 0.85 + 0.15
+    if not (st["lit_at"] is not None and size[-1] > 2):
+        colour[-1] = WARM * 0.3
+    # unbuilt points all sit in the spark: keep them tiny and faint or thousands add up to a white blob
+    colour *= (k * 0.97 + 0.03)[:, None]
+    size *= 0.35 + 0.65 * k
     return pos, colour, size
 
 
