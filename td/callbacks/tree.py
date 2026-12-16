@@ -6,6 +6,8 @@ zooms it via the Geometry COMP transform. `op` and `absTime` are TouchDesigner g
 """
 import numpy as np
 
+STATE = {}   # persists between cooks (storing on the op itself causes a cook-dependency loop)
+
 HANDS = "/project1/cvs_hands/out"
 N = 5200
 TURNS = 11
@@ -48,11 +50,13 @@ def _write(scriptOp, cols):
                 c[i] = float(v)
 
 
-def frame(st, lay, now, active, spread, taps):
+def frame(st, lay, now, active, spread, taps, any_hands=True):
     dt = 0.0 if st["t"] is None else min(max(now - st["t"], 0.0), 0.1)
     st["t"] = now
     if active:
         st["build"] += (min(max(spread, 0.0), 1.0) - st["build"]) * min(1.0, dt * 3)
+    elif not any_hands:
+        st["build"] = min(1.0, st["build"] + dt * 0.25)  # idle: build itself so it never sits as a spark
     if st["taps"] is None:
         st["taps"] = taps
     elif taps != st["taps"]:
@@ -84,14 +88,14 @@ def frame(st, lay, now, active, spread, taps):
 
 
 def onCook(scriptOp):
-    lay = scriptOp.fetch("layout", None)
+    lay = STATE.get("layout")
     if lay is None:
         lay = layout()
-        scriptOp.store("layout", lay)
-    st = scriptOp.fetch("st", None) or {"t": None, "build": 0.0, "taps": None, "lit_at": None}
+        STATE["layout"] = lay
+    st = STATE.get("st") or {"t": None, "build": 0.0, "taps": None, "lit_at": None}
     pos, colour, size = frame(st, lay, absTime.seconds, _hand("control_active") > 0.5,
-                              _hand("control_spread", 0.0), int(_hand("control_taps")))
-    scriptOp.store("st", st)
+                              _hand("control_spread", 0.0), int(_hand("control_taps")), _hand("hand_count") > 0)
+    STATE["st"] = st
     _write(scriptOp, {"tx": pos[:, 0], "ty": pos[:, 1], "tz": pos[:, 2],
                       "r": colour[:, 0], "g": colour[:, 1], "b": colour[:, 2], "a": np.ones(len(pos)),
                       "sx": size, "sy": size, "sz": size})

@@ -1,6 +1,8 @@
 """Script CHOP callbacks: gentle falling snow in screen space (not moved by the hands)."""
 import numpy as np
 
+STATE = {}   # persists between cooks (storing on the op itself causes a cook-dependency loop)
+
 N = 700
 HALF_W, HALF_H = 8.0, 4.5      # matches the ortho camera (16 x 9 units)
 
@@ -33,8 +35,8 @@ def frame(st, now):
 
 
 def onCook(scriptOp):
-    st, x = frame(scriptOp.fetch("st", None), absTime.seconds)
-    scriptOp.store("st", st)
+    st, x = frame(STATE.get("st"), absTime.seconds)
+    STATE["st"] = st
     b = 0.35 * st["s"]
     _write(scriptOp, {"tx": x, "ty": st["y"], "tz": np.zeros(N), "r": b, "g": b, "b": b * 1.05,
                       "a": np.ones(N), "sx": st["s"], "sy": st["s"], "sz": st["s"]})

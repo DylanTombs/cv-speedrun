@@ -6,6 +6,8 @@ Geometry COMP. `op` and `absTime` are TouchDesigner globals.
 """
 import numpy as np
 
+STATE = {}   # persists between cooks (storing on the op itself causes a cook-dependency loop)
+
 HANDS = "/project1/cvs_hands/out"
 HALF_W, HALF_H = 8.0, 4.5
 DEPTH_RANGE = (0.6, 4.0)
@@ -66,10 +68,10 @@ def onCook(scriptOp):
     color, depth = ctop.numpyArray(), dtop.numpyArray()
     if color is None or depth is None:
         return
-    st = scriptOp.fetch("st", None) or {"t": None, "depth": 2.0, "taps": None, "burst": 0.0}
+    st = STATE.get("st") or {"t": None, "depth": 2.0, "taps": None, "burst": 0.0}
     pos, rgb = frame(st, color, depth, absTime.seconds, _hand("control_active") > 0.5,
                      _hand("control_spread", 0.4), int(_hand("control_taps")))
-    scriptOp.store("st", st)
+    STATE["st"] = st
     one = np.ones(len(pos))
     _write(scriptOp, {"tx": pos[:, 0], "ty": pos[:, 1], "tz": pos[:, 2],
                       "r": rgb[:, 0], "g": rgb[:, 1], "b": rgb[:, 2], "a": one, "sx": one, "sy": one, "sz": one})

@@ -230,16 +230,36 @@ def pick_builtin_camera(cam):
     issues.append(f"{cam.path}: no built-in camera among {[label for _, label in options]}")
 
 
-def camera_feed(parent, dim=0.6, x=0, y=0):
-    """Webcam, mirrored like the tracker's preview, dimmed so the effect reads."""
-    cam = mk(parent, "videodeviceinTOP", "webcam", x, y)
+CAMERA = f"{ROOT}/cvs_camera"
+
+
+def shared_camera():
+    """One webcam for every effect (a camera device can only be opened by one Video Device In TOP)."""
+    root = td.op(ROOT)
+    comp = root.op("cvs_camera")
+    if comp is not None and comp.op("out") is not None:
+        return comp.op("out")
+    if comp is not None:
+        comp.destroy()
+    comp = mk(root, "baseCOMP", "cvs_camera", 0, 2)
+    cam = mk(comp, "videodeviceinTOP", "webcam", 0, 0)
     pick_builtin_camera(cam)
-    flip = mk(parent, "flipTOP", "mirror", x + 1, y)
+    flip = mk(comp, "flipTOP", "mirror", 1, 0)
     setp(flip, flipx=True)
     wire(cam, flip)
+    out = mk(comp, "nullTOP", "out", 2, 0)
+    wire(flip, out)
+    return out
+
+
+def camera_feed(parent, dim=0.6, x=0, y=0):
+    """The shared webcam (mirrored like the tracker's preview), dimmed so the effect reads."""
+    src = shared_camera()
+    sel = mk(parent, "selectTOP", "webcam", x, y)
+    setp(sel, top=src.path)
     lvl = mk(parent, "levelTOP", "dim", x + 2, y)
     setp(lvl, brightness1=dim)
-    wire(flip, lvl)
+    wire(sel, lvl)
     return lvl
 
 

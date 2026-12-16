@@ -29,7 +29,8 @@ def build(viewer=True):
     setp(lor, callbacks=cb.path)
     every_frame(comp, [lor], 0, 3, show_index=0)
     mat = glow_mat(comp, "glow", 1, 1)
-    trail = dot_geo(comp, "trail", lor, 0.012, mat, 1, 0)
+    setp(mat, colorr=0.28, colorg=0.28, colorb=0.28)
+    trail = dot_geo(comp, "trail", lor, 0.007, mat, 1, 0)
     hand_transform(trail, 2.2)
     box = mk(comp, "geometryCOMP", "box", 1, 2)
     for c in list(box.children):

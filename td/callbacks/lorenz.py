@@ -5,6 +5,8 @@ Same physics/controls as the Python demo: left-hand spread -> rho, dial -> time 
 """
 import numpy as np
 
+STATE = {}   # persists between cooks (storing on the op itself causes a cook-dependency loop)
+
 HANDS = "/project1/cvs_hands/out"
 SIGMA, BETA = 10.0, 8.0 / 3.0
 RHO_RANGE = (12.0, 38.0)
@@ -110,8 +112,8 @@ def instances(st):
 
 
 def onCook(scriptOp):
-    st = scriptOp.fetch("st", None) or _init()
+    st = STATE.get("st") or _init()
     st = step(st, absTime.seconds, _hand("control_active") > 0.5, _hand("control_spread", 0.6),
               _hand("control_dial"), int(_hand("control_taps")))
-    scriptOp.store("st", st)
+    STATE["st"] = st
     _write(scriptOp, instances(st))
