@@ -13,6 +13,7 @@ Three quick computer-vision demos in one window: football analysis, video depth,
 ```bash
 ./run              # first run creates .venv (Python 3.13) and installs requirements.txt
 ./run prepare      # process the clips in videos/ once (results go to cache/)
+./run osc          # stream smoothed hand gestures to TouchDesigner over OSC (port 7000)
 ```
 
 Keys: `1-3` demo, `v` view, `space` pause / next stage, `e` lens effect, `h` hide text, `f` fullscreen, `q` quit.
@@ -28,6 +29,12 @@ put `football-player-detection.pt`, `football-ball-detection.pt` and `football-p
 - **Lens**: frame a quad with both thumbs and index fingers; `e` cycles acid / dither / glitch / neon / depth contours.
 - **Lorenz attractor**: right hand moves it (pull toward camera to zoom, twist to roll, fist lets go);
   left hand controls it (finger spread = rho / chaos, dial = time speed, pinch = butterfly-effect twin trail).
+
+## TouchDesigner (OSC)
+
+`./run osc` sends the attractor's gestures every frame as one OSC bundle to `127.0.0.1:7000`
+(`--port`, `--host`, `--no-preview`). Add an **OSC In CHOP** on that port; each address becomes a channel:
+`/move/holding x y zoom rx ry rz spin` (right hand), `/control/active spread dial pinch tap` (left hand), `/hand/count`.
 
 ## Credits
 
