@@ -30,8 +30,8 @@ def onKey(dat, key, character, *args, **kwargs):
     if character in '1234':
         st.par.value0 = int(character) - 1
     elif character in 'eE':
-        st.par.value1 = (int(st.par.value1.eval()) + 1) % %d
-""" % LENS_EFFECTS
+        st.par.value1 = (int(st.par.value1.eval()) + 1) % __N__
+""".replace("__N__", str(LENS_EFFECTS))
 
 
 def build():
