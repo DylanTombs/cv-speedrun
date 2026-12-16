@@ -36,6 +36,25 @@ put `football-player-detection.pt`, `football-ball-detection.pt` and `football-p
 (`--port`, `--host`, `--no-preview`). Add an **OSC In CHOP** on that port; each address becomes a channel:
 `/move/holding x y zoom rx ry rz spin` (right hand), `/control/active spread dial pinch tap` (left hand), `/hand/count`.
 
+### Build scripts
+
+`td/` builds each effect inside TouchDesigner, already wired to `./run osc`. In TouchDesigner open the
+Textport (Dialogs > Textport) and run one line, e.g.
+
+```python
+import runpy; runpy.run_path('/Users/dylantombs/cv-speedrun/td/build_tree.py')
+```
+
+| Script | Effect | Hands |
+|---|---|---|
+| `build_attractor.py` | Lorenz attractor with glow | right: move / zoom / twist; left: spread = chaos, dial = speed, pinch = twin |
+| `build_tree.py` | particle Christmas tree + snow | left: spread builds it, pinch lights it; right: move / zoom / twist |
+| `build_lens.py` | lens between hands (GLSL) | both hands frame it; E in the OSC preview cycles effects |
+| `build_depth.py` | your clip as a 3D point cloud | right: rotate / zoom; left: spread = depth, pinch = burst |
+
+Each build prints a report (also kept in a `build_report` DAT) listing anything this TouchDesigner
+version didn't accept. Rebuilding replaces the previous container.
+
 ## Credits
 
 Roboflow sports (MIT): football models and pitch layout. MiDaS (MIT). MediaPipe (Apache-2.0).

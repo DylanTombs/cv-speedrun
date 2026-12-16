@@ -13,6 +13,10 @@ Uses the same pipeline as the attractor demo: right hand = movement (Manipulator
   /control/dial        -1..1 wrist turn (left -> right)
   /control/pinch       1 while pinching
   /control/tap         1 on the frame a pinch starts (trigger)
+  /control/taps        running count of pinches (robust trigger: react when it changes)
+  /lens/active         1 while both hands frame a lens
+  /lens/c0x ... c3y    lens corners, 0..1 (y down), convex order
+  /lens/effect         lens effect index (press E in the preview window)
   /hand/count          hands visible
 """
 import argparse
@@ -26,14 +30,17 @@ from .. import config as C
 from ..camera import FrameGrabber, HELP, open_camera
 from ..demos.attractor import RHO_RANGE, rotation
 from ..demos.controls import ControlHand
+from ..demos.lens import as_quad, lens_corners
 from ..demos.hands_demo import split_roles
 from ..demos.manipulate import Manipulator
 from ..draw import darken, skeleton
 from ..text import put
 from ..vision.hands import HandTracker
+from ..vision.smooth import SlotSmoother
 from .encode import bundle, message
 
 DEFAULT_PORT = 7000
+LENS_EFFECTS = 4
 WINDOW = "CV Speedrun OSC"
 
 
@@ -47,7 +54,16 @@ def euler_xyz(r: np.ndarray) -> tuple:
     return tuple(float(np.degrees(a)) for a in (x, y, z))
 
 
-def frame_messages(m: Manipulator, ctl, n_hands: int, w: int, h: int, base_scale: float) -> list:
+def lens_messages(quad, effect: int, w: int, h: int) -> list:
+    msgs = [message("/lens/active", int(quad is not None)), message("/lens/effect", effect)]
+    if quad is not None:
+        q = list(quad[:4]) + [quad[-1]] * (4 - len(quad[:4]))  # a 3-point hull repeats its last corner
+        for i, (x, y) in enumerate(q):
+            msgs += [message(f"/lens/c{i}x", x / w), message(f"/lens/c{i}y", y / h)]
+    return msgs
+
+
+def frame_messages(m: Manipulator, ctl, n_hands: int, w: int, h: int, base_scale: float, taps: int = 0) -> list:
     rx, ry, rz = euler_xyz(m.rot)
     msgs = [message("/move/holding", int(bool(m.holding))),
             message("/move/x", m.centre[0] / w), message("/move/y", m.centre[1] / h),
@@ -63,6 +79,7 @@ def frame_messages(m: Manipulator, ctl, n_hands: int, w: int, h: int, base_scale
                  message("/control/pinch", int(ctl.pinching)), message("/control/tap", int(ctl.tapped))]
     else:
         msgs.append(message("/control/tap", 0))
+    msgs.append(message("/control/taps", taps))
     return msgs
 
 
@@ -83,8 +100,9 @@ def run(port: int, host: str, show: bool) -> None:
     tracker = HandTracker()
     base = 210.0
     manip, controls = Manipulator((C.CAM_W / 2, C.CAM_H / 2), base, rotation(0.0, 0.0)), ControlHand()
+    lens_smooth = SlotSmoother(min_cutoff=1.0, beta=0.006)
     t0 = last = time.perf_counter()
-    seq = 0
+    seq = taps = effect = 0
     print(f"streaming hand gestures as OSC to {host}:{port} (q in the preview window or Ctrl-C to stop)")
     try:
         if show:
@@ -101,12 +119,21 @@ def run(port: int, host: str, show: bool) -> None:
             ctl = controls.read(control, dt) if control else None
             if ctl is None:
                 controls.reset()
+            taps += int(bool(ctl and ctl.tapped))
             h, w = frame.shape[:2]
-            sock.sendto(bundle(frame_messages(manip, ctl, len(hands), w, h, base)), (host, port))
+            corners = lens_corners(hands)
+            quad = None
+            if corners is not None:
+                quad = as_quad(np.array([lens_smooth(0, f"c{i}", c, dt) for i, c in enumerate(corners)]))
+            msgs = frame_messages(manip, ctl, len(hands), w, h, base, taps) + lens_messages(quad, effect, w, h)
+            sock.sendto(bundle(msgs), (host, port))
             if show:
                 cv2.imshow(WINDOW, _preview(frame, hands, manip, ctl, port))
-                if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                key = cv2.waitKey(1) & 0xFF
+                if key in (ord("q"), 27):
                     return
+                if key in (ord("e"), ord("E")):
+                    effect = (effect + 1) % LENS_EFFECTS
     except RuntimeError as err:
         raise SystemExit(f"{HELP} ({err})")
     finally:

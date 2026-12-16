@@ -47,6 +47,28 @@ def _time_smooth(raw: np.memmap) -> np.ndarray:
     return out
 
 
+def depth_video_path(video: Path) -> Path:
+    return CACHE / f"depth_{video.stem}_depth.mp4"
+
+
+def export_video(video: Path) -> Path:
+    """Write the cached depth as a greyscale mp4 matching the source size/fps (for TouchDesigner)."""
+    depth = np.load(cache_path(video), mmap_mode="r")
+    cap = cv2.VideoCapture(str(video))
+    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    w, h = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    cap.release()
+    out = depth_video_path(video)
+    writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+    if not writer.isOpened():
+        raise SystemExit(f"could not write {out}")
+    for d in depth:
+        up = cv2.resize(np.asarray(d), (w, h), interpolation=cv2.INTER_CUBIC)
+        writer.write(cv2.cvtColor(up, cv2.COLOR_GRAY2BGR))
+    writer.release()
+    return out
+
+
 def process(video: Path) -> Path:
     run, backend = _backend(str(ensure("depth")))
     cap = cv2.VideoCapture(str(video))
@@ -77,6 +99,7 @@ def process(video: Path) -> Path:
     del out
     del raw
     tmp.unlink(missing_ok=True)
+    print("depth video", export_video(video))
     return path
 
 
