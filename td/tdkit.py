@@ -12,7 +12,6 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = "/project1"
 HANDS = f"{ROOT}/cvs_hands"
 SHOW = f"{ROOT}/cvs_show"           # switcher; its state CHOP holds the selected effect + lens effect
-OSC_PORT = 7000
 W, H = 1280, 720
 ORTHO_W = 16.0                      # scene units across the frame; height = 9
 issues = []
@@ -79,53 +78,33 @@ def container(name):
     return mk(root, "baseCOMP", name, 2, 0)
 
 
-# ---------------------------------------------------------------- hands (shared OSC adapter)
+# ---------------------------------------------------------------- hands (MediaPipe plugin adapter)
 
-ADAPTER = '''
-DEFAULTS = {
-    "move_holding": 0, "move_x": 0.5, "move_y": 0.5, "move_zoom": 1.0,
-    "move_rx": 0.0, "move_ry": 0.0, "move_rz": 0.0, "move_spin": 0.0,
-    "control_active": 0, "control_spread": 0.6, "control_dial": 0.0,
-    "control_pinch": 0, "control_tap": 0, "control_taps": 0, "hand_count": 0,
-    "lens_active": 0, "lens_effect": 0, "show_index": 0,
-}
-for i in range(4):
-    DEFAULTS["lens_c%dx" % i] = 0.5
-    DEFAULTS["lens_c%dy" % i] = 0.5
+# hand data now comes from the MediaPipe TouchDesigner plugin (see callbacks/hands_mp.py)
 
-def onCook(scriptOp):
-    vals = dict(DEFAULTS)
-    if scriptOp.inputs:
-        for c in scriptOp.inputs[0].chans():
-            vals[c.name.strip("/").replace("/", "_")] = c.eval()
-    # TouchDesigner is y-up / z-toward-camera: flip y and z rotation from the tracker's screen frame
-    vals["td_rx"], vals["td_ry"], vals["td_rz"] = vals["move_rx"], -vals["move_ry"], -vals["move_rz"]
-    vals["td_x"] = (vals["move_x"] - 0.5) * __W__
-    vals["td_y"] = (0.5 - vals["move_y"]) * __H__
-    scriptOp.clear()
-    for k, v in vals.items():
-        scriptOp.appendChan(k)[0] = v
-'''.replace("__W__", str(ORTHO_W)).replace("__H__", str(ORTHO_W * H / W))
+
+def ensure_root():
+    """Our containers live in /project1 (created if this project, e.g. the plugin's example, has none)."""
+    if td.op(ROOT) is None:
+        td.op("/").create(_type("baseCOMP"), ROOT.strip("/"))
+    return td.op(ROOT)
 
 
 def hands():
-    """The shared /project1/cvs_hands: OSC In (port 7000) -> clean channels in .../cvs_hands/out."""
-    root = td.op(ROOT)
-    comp = root.op("cvs_hands")
-    if comp is not None:
-        cb = comp.op("adapter_callbacks")
-        if cb is not None and cb.text != ADAPTER:
-            cb.text = ADAPTER  # pick up new channels after an update
-        return comp.op("out")
+    """/project1/cvs_hands: our gesture logic fed by the MediaPipe TouchDesigner plugin -> .../cvs_hands/out.
+    Rebuilt every time so code changes are picked up."""
+    root = ensure_root()
+    old = root.op("cvs_hands")
+    if old is not None:
+        old.destroy()
     comp = mk(root, "baseCOMP", "cvs_hands", 0, 0)
-    osc = mk(comp, "oscinCHOP", "osc", 0, 0)
-    setp(osc, port=OSC_PORT)
-    cb = text_dat(comp, "adapter_callbacks", ADAPTER, 1, 1)
-    adapter = mk(comp, "scriptCHOP", "adapter", 1, 0)
+    code = open(os.path.join(REPO, "td", "callbacks", "hands_mp.py")).read().replace("__REPO__", REPO)
+    cb = text_dat(comp, "adapter_callbacks", code, 0, 1)
+    adapter = mk(comp, "scriptCHOP", "adapter", 0, 0)
     setp(adapter, callbacks=cb.path)
-    wire(osc, adapter)
-    out = mk(comp, "nullCHOP", "out", 2, 0)
+    out = mk(comp, "nullCHOP", "out", 1, 0)
     wire(adapter, out)
+    every_frame(comp, [adapter], 0, 3)
     return out
 
 

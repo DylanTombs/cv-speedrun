@@ -10,10 +10,10 @@ import cv2
 import numpy as np
 
 from ..text import put
+from .controls import RHO_RANGE  # noqa: F401  (re-exported for callers)
 
 AA = cv2.LINE_AA
 SIGMA, RHO, BETA = 10.0, 28.0, 8.0 / 3.0
-RHO_RANGE = (12.0, 38.0)    # below ~24.7 the butterfly collapses into a stable spiral
 DT = 0.005
 STEPS_PER_FRAME = 10
 MAX_STEPS = 40

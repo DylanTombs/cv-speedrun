@@ -3,3 +3,4 @@ models/
 __pycache__/
 cache/
 videos/
+third_party/mediapipe-td/

@@ -10,8 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..vision.smooth import OneEuro
-from .attractor import RHO_RANGE
 
+RHO_RANGE = (12.0, 38.0)    # below ~24.7 the Lorenz butterfly collapses into a stable spiral
 SPREAD_RANGE = (0.6, 1.6)      # fingertip spread / palm length, closed -> wide
 DIAL_RANGE = np.radians(60)    # +-60 deg of wrist turn covers the speed range
 SPEED_RANGE = (0.0, 3.0)
