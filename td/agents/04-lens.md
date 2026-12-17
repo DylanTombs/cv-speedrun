@@ -23,7 +23,8 @@ licence, so learn from it and don't copy it.
   (Bayer), glitch (RGB split plus slice offsets) and neon edges. These colourful looks were requested
   explicitly; reference: colourful lens effects in viral hand-tracking reels.
 - Expose the current effect as an input (a Constant CHOP channel `lens_effect` inside your
-  container) so the show switcher can drive it.
+  container) and cycle it with a Keyboard In DAT (E) there. There is
+  no show switcher: each effect runs on its own.
 - Use the MediaPipe component's video and never open a second camera.
 
 **Deliver:**

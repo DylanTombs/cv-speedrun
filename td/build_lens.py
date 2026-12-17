@@ -1,7 +1,7 @@
 """TouchDesigner: the hand lens. Run in the Textport:
     import runpy; runpy.run_path('/Users/dylantombs/cv-speedrun/td/build_lens.py')
-Needs `./run osc` running. Frame a quad with both thumbs + index fingers; press E (TouchDesigner
-in front, after build_all) to cycle acid / dither / glitch / neon.
+Frame a quad with both thumbs + index fingers. Effects: acid / dither / glitch / neon (the E key to cycle
+them comes with agent 04's rebuild).
 """
 import importlib
 import os
