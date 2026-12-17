@@ -1,5 +1,7 @@
 # Agent 01: hands as nodes (build this first)
 
+> **Done, merged 2026-12-17.** Kept for reference; don't run it again.
+
 Read `/Users/dylantombs/cv-speedrun/td/agents/00-shared-brief.md` first.
 
 **Goal:** build `/project1/cvs_hands`: the MediaPipe plugin's hand channels turned into the hands

@@ -5,14 +5,15 @@ Every prompt points to `00-shared-brief.md` for the hands contract, rules and go
 
 | order | prompt | builds | depends on |
 |---|---|---|---|
-| 1 | `01-hands.md` | `/project1/cvs_hands/out` from the MediaPipe plugin | none |
-| 1 | `02-particles-tree.md` | GPU particle Christmas tree, hands as the mouse | stand-in until 01 lands |
-| 1 | `03-attractor.md` | Lorenz attractor you hold | stand-in until 01 lands |
-| 1 | `04-lens.md` | two-hand effect window | stand-in until 01 lands |
-| 1 | `05-depth-cloud.md` | point cloud from your clip | your clip; stand-in until 01 lands |
+| done | `01-hands.md` | `/project1/cvs_hands/out` from the MediaPipe plugin | none |
+| done | `02-particles-tree.md` | GPU particle Christmas tree, hands as the mouse | none |
+| 1 | `03-attractor.md` | Lorenz attractor you hold | none |
+| 1 | `04-lens.md` | two-hand effect window | none |
+| 1 | `05-depth-cloud.md` | point cloud from your clip | your clip |
 | 2 | `06-show.md` | one project, keys 1–4 / E / R | 01–05 merged |
 
 Tips:
+- **Testing without a camera:** `python3 td/bench/bench.py` builds an effect with fake hands and saves pictures.
 - **Testing:** test one agent's effect in TouchDesigner at a time. They share one screen and one
   camera.
 - **Branches:** each agent works on its own branch (`td/<name>`), so they don't overwrite each other.

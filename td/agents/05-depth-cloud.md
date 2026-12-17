@@ -30,4 +30,5 @@ depth video. Hands rotate, zoom and burst it. Build it with POPs, the GPU, at hi
   points outward, and they settle back over about 1 s.
 - **Look:** minimal readouts in the shared style.
 
-**Deliver:** `build()` creates `/project1/cvs_depth` → `OUT`.
+**Deliver:** `build()` creates `/project1/cvs_depth` → `OUT`. Reuse the helpers in `td/build_tree.py`, and test
+with `python3 td/bench/bench.py look td/build_depth.py`.

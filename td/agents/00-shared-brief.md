@@ -26,9 +26,24 @@ Project: `/Users/dylantombs/cv-speedrun`, a "visual computing speedrun" reel. Th
 - Source of truth for these names: `td_scripts/hand_tracking2/hand_parser.py` in
   github.com/torinmb/mediapipe-touchdesigner.
 - Every effect reads hands only from `/project1/cvs_hands/out`, using the names in the contract
-  below. Agent 01 builds that component. Until it exists, test inside your own container with a
-  stand-in (a Mouse In CHOP or Constant CHOP renamed to the contract names). Feed your effect from a
-  single `hands_in` Select CHOP, so switching to the real hands is one path change.
+  below. **It is built** (`td/build_hands.py`), so no stand-in is needed. Read it through a single
+  `hands_in` Select CHOP.
+- Don't call `tdkit.hands()`, `tdkit.camera_feed()` or `tdkit.shared_camera()`: they bring back the old
+  Python hands, or open a second camera. The webcam picture is `/project1/MediaPipe/video`, already mirrored.
+
+## Save time: use these, don't rediscover them
+- **Test without clicking or a camera:** `python3 td/bench/bench.py start`, then
+  `look td/build_<yours>.py`. It builds hands and your effect, feeds in fake hands, prints errors and fps,
+  and saves `cache/td_bench/idle.png` and `hands.png`. `run script.py` runs anything inside
+  TouchDesigner; `stop` closes it. Your `build()` must accept `viewer=False` and return `OUT`.
+- **Copy from `td/build_tree.py`:** `glsl_pop()` (GLSL POP with custom attributes), `uniforms()` (CHOP
+  values into shaders), `draw()` (soft additive points) and `particles()` (feedback loop). 900k points
+  hold 60 fps at 1280×720.
+- **Copy from `td/build_hands.py`:** the `Net` class, for CHOP networks.
+- **Read a `.tox` as text:** copy it to a temp folder and run
+  `/Applications/TouchDesigner.app/Contents/MacOS/toeexpand file.tox`. It exits 1 even when it works.
+  Grep the few nodes you need; a whole snippet is thousands of files.
+- **Parameter names:** print `[p.name for p in o.pars()]` through `bench.py run` instead of guessing.
 
 ## Start from proven work, don't invent
 Others' reels look good because they tweak proven networks, so do the same:
@@ -66,9 +81,9 @@ Positions are mirrored like a selfie, so screen-left is the user's left.
 | `cursor_l_*` | the same for the left hand |
 | `move_holding` | right hand open and grabbing (a fist lets go) |
 | `td_x`, `td_y`, `move_zoom` | held object position (ortho units) and zoom (1 = neutral; pull toward camera = bigger) |
-| `td_rx`, `td_ry`, `td_rz` | held object rotation in degrees (twist = roll, palm turn = yaw) |
-| `control_active` | left hand present |
-| `control_spread` | left finger spread, 0..1 |
+| `td_rx`, `td_ry`, `td_rz` | held object rotation in degrees (twist = roll, palm turn = yaw; `td_rx` is always 0) |
+| `control_active` | left hand present **and** right hand present (a lone left hand moves things instead) |
+| `control_spread` | left finger spread, 0..1 (0.6 when inactive; live: together 0–0.15, relaxed about 0.4, wide 0.9). Pinching lowers it |
 | `control_dial` | left wrist twist, -1..1 (±60°) |
 | `control_pinch` | left hand pinching |
 | `control_taps` | counter that goes up by 1 on each left pinch |
@@ -92,6 +107,19 @@ Positions are mirrored like a selfie, so screen-left is the user's left.
 - The Mac lists an iPhone (Continuity Camera) as a camera. Always choose "FaceTime HD Camera".
 - The Non-Commercial licence caps resolution at 1280×1280, so work at 1280×720.
 - Storing state on the cooking operator (`fetch`/`store`) caused cook-dependency loops.
+- A Switch CHOP cooks only the chosen input, so Hold, Count and Trigger nodes on the other branch miss
+  events. Blend with Math nodes instead.
+- A Feedback CHOP updates only inside a loop. To detect a change, use a Slope CHOP.
+- Dropped frames give multi-sample CHOPs (Logic, Trigger, Hold, Filter). Keep the newest sample with a
+  Trim CHOP set to `relative="cur"`.
+- Nodes cook only when something reads them. A CHOP Execute DAT with no callbacks keeps one cooking.
+- A Record CHOP is tied to the looping 600-frame timeline; use a Trail CHOP with `growlength`.
+- A Circle TOP with high `softness` is almost transparent, so points drawn with it vanish; use
+  `td/tree/dot.glsl`.
+- Reading pixels back (`sample`, `numpyArray`) every frame roughly halves the fps. Don't measure that way.
+- The plugin swaps Left and Right on the mirrored webcam; `cvs_hands` already corrects it.
+- Killing TouchDesigner while the plugin is loaded can leave `TouchDesigner Web Render` helpers holding the
+  camera. Check with `pgrep -fl "TouchDesigner Web Render"`.
 
 ## Look
 - Minimal and professional, like a matplotlib or physics-paper figure. Use a thin, light title and,
@@ -101,11 +129,11 @@ Positions are mirrored like a selfie, so screen-left is the user's left.
 - It is filmed for short-form reels, so it should read instantly on a phone.
 
 ## Working with Dylan (the user)
-- **Camera:** never start anything that turns the webcam on unless Dylan asks in that message, and
-  stop it afterwards. Opening the TouchDesigner project turns the camera on, so let Dylan do it.
-- **Seeing the result:** if computer use is available, use it to look at the TouchDesigner viewer.
-  Otherwise, put one Textport command on the clipboard (`pbcopy`) for Dylan to paste, then read back a
-  report your build writes to `cache/` (for example a saved PNG of `OUT` plus operator errors).
+- **Camera:** allowed for testing (since 2026-12-17). Say when it goes on and close it afterwards. Use
+  `build_hands.build(camera=True)`, always with "FaceTime HD Camera". Get it right with fake hands first,
+  then do one live session with on-screen prompts, log the channels and tune from the log.
+- **Seeing the result:** use `td/bench/bench.py` and look at the saved images.
+- **Rendering:** Dylan renders his own takes.
 - **Heavy work:** warn before anything heavy (large downloads, long GPU or CPU jobs). A past run
   nearly crashed the Mac.
 - **Downloads:** ask before downloading anything.

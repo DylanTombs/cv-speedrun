@@ -41,4 +41,5 @@ Render with `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Pale
 
 **Deliver:**
 - `build()` creates `/project1/cvs_attractor` → `OUT` at 60 fps.
-- Use a mouse stand-in until the hands component exists.
+- Start from `td/build_tree.py`: its feedback loop, GLSL POP helpers and point drawing are what you need.
+- Test with `python3 td/bench/bench.py look td/build_attractor.py`.

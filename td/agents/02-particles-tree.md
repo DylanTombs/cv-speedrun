@@ -1,5 +1,7 @@
 # Agent 02: particle tree (Gather-style, GPU particles)
 
+> **Done, merged 2026-12-17.** Kept for reference; don't run it again.
+
 Read `/Users/dylantombs/cv-speedrun/td/agents/00-shared-brief.md` first.
 
 **Goal:** a dense, beautiful Christmas-tree particle scene for a Christmas / New Year's Eve reel,

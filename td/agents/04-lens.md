@@ -28,4 +28,5 @@ licence, so learn from it and don't copy it.
 
 **Deliver:**
 - `build()` creates `/project1/cvs_lens` → `OUT`.
-- Use a stand-in quad (a Constant CHOP) until the hands component exists.
+- The fake hands in `python3 td/bench/bench.py look td/build_lens.py` already form a window. There is no webcam
+  picture there, so give the shader a test image when `/project1/MediaPipe` is missing.

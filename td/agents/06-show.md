@@ -7,6 +7,10 @@ Read `/Users/dylantombs/cv-speedrun/td/agents/00-shared-brief.md` first.
 **Own:** `td/build_all.py`, `td/snapshot.py`, `td/tdkit.py`, `README.md` (TouchDesigner section).
 Branch: `td/show`.
 
+**Already true after 01 and 02:** `build_tree.py` has its own Record / Render buttons and `movie` output, so match
+them for key R. `tdkit.hands()` and `td/callbacks/hands_mp.py` are the old hands: remove them, and have
+`build_all.py` call `build_hands.build()` once, first.
+
 **Tasks:**
 1. Merge the agents' branches. Check that nothing still uses per-frame Python, and delete the
    remaining `td/callbacks/` files and the old OSC adapter.
