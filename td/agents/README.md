@@ -7,8 +7,8 @@ Every prompt points to `00-shared-brief.md` for the hands contract, rules and go
 |---|---|---|---|
 | done | `01-hands.md` | `/project1/cvs_hands/out` from the MediaPipe plugin | none |
 | done | `02-particles-tree.md` | GPU particle Christmas tree, hands as the mouse | none |
-| 1 | `03-attractor.md` | Lorenz attractor you hold | none |
-| 1 | `04-lens.md` | two-hand effect window | none |
+| done | `03-attractor.md` | Lorenz attractor you hold | none |
+| done | `04-lens.md` | two-hand effect window | none |
 | 1 | `05-depth-cloud.md` | point cloud from your clip | your clip |
 | 2 | `06-show.md` | cleanup: old Python hands, README | 01–05 merged |
 

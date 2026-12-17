@@ -118,6 +118,9 @@ Positions are mirrored like a selfie, so screen-left is the user's left.
   `td/tree/dot.glsl`.
 - Reading pixels back (`sample`, `numpyArray`) every frame roughly halves the fps. Don't measure that way.
 - The plugin swaps Left and Right on the mirrored webcam; `cvs_hands` already corrects it.
+- Text TOP can't load Helvetica Neue in this build; Helvetica (with a Light weight) works.
+- A pure black additive ribbon still leaves specks. Give hidden geometry zero width instead.
+- To read a GPU value (e.g. for a readout), use a POP to CHOP with `downloadtype="nextframe"`: no frame-rate cost.
 - Killing TouchDesigner while the plugin is loaded can leave `TouchDesigner Web Render` helpers holding the
   camera. Check with `pgrep -fl "TouchDesigner Web Render"`.
 
