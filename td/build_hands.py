@@ -34,6 +34,9 @@ OPEN_ON, OPEN_OFF = 1.30, 1.20            # fingertip reach / palm length: above
 FIST_SCORE = 0.5                          # plugin Closed_Fist score that also lets go
 ZOOM_DEADZONE, ZOOM_RANGE = 0.06, (1 / 3, 2.857)
 ANGLE_DEADZONE = 5.0                      # degrees
+FLIP_SPEED, FLIP_SETTLE = 1500.0, 0.12     # degrees per second no wrist reaches: the tracker flipped the hand; seconds to wait
+TURN_ON, TURN_OFF = 1.45, 1.35            # finger reach: rotation stops before the hand is closed enough to let go
+COAST = 0.8                               # spin kept per frame while rotation is paused
 ROLL_GAIN, YAW_GAIN = -1.3, 1.4           # td_rz turns anticlockwise for positive values
 THROW_MIN, SPIN_MAX, DAMP = 1.146, 5.73, 0.93   # degrees per frame at 60 fps (1.2 and 6 rad/s)
 SPREAD_RANGE, SPREAD_IDLE = (0.6, 1.6), 0.6
@@ -276,10 +279,26 @@ def grab(n, raw, feats):
     keys = ["palmx", "palmy", "size", "roll", "yaw"]
     mover = n.switch("mover", which, *[n.pick(f"mover_{s}", feats, [f"{s}_{k}" for k in keys], keys) for s in "rl"])
     holds = n.switch("mover_holds", which, *[n.pick(f"holds_{s}", can_hold, [f"{s}_*"], ["move_holding"]) for s in "rl"])
-    return raw, mover, n.math("holding", holds, same, chopop="mul")
+    holding = n.math("holding", holds, same, chopop="mul")
+    return raw, mover, holding, n.math("turning", holding, steady_turn(n, raw, which), chopop="mul")
 
 
-def move(n, mover, holding):
+def steady_turn(n, raw, which):
+    """0 while the palm angle can't be trusted: just after a tracker flip, or while the fingers close into a fist."""
+    n.column()
+    speed = n.last(n.node("slopeCHOP", "angle_speed", raw["angle"], type="slope", method="pc"))
+    flips = [n.math(f"angle_speed_{s}", n.pick(f"angles_{s}", speed, [f"{s}_roll", f"{s}_yaw"]), chanop="len",
+                    postoff=-FLIP_SPEED) for s in "rl"]
+    flip = n.logic("flip", n.switch("flip_hand", which, *flips), "pos")
+    since = n.last(n.node("triggerCHOP", "flip_settle", flip, threshup=0.5, threshdown=0.5, attack=0, peaklen=FLIP_SETTLE,
+                          decay=0, sustain=0, release=0))
+    settled = n.invert("settled", n.logic("unsettled", n.math("flip_or_settle", flip, since, chopop="add"), "nonzero"))
+    flat = n.schmitt("flat", raw["reach"], TURN_ON, TURN_OFF)
+    flat = n.switch("flat_hand", which, *[n.pick(f"flat_{s}", flat, [f"{s}_*"], ["flat"]) for s in "rl"])
+    return n.math("steady_turn", settled, flat, chopop="mul")
+
+
+def move(n, mover, holding, turning):
     """pose = [x y zoom-1 ry rz | spin_ry spin_rz]. A Feedback CHOP remembers it, so with no hand it just stays."""
     n.column()
     pose_names = ["x", "y", "zoom", "ry", "rz", "vry", "vrz"]
@@ -288,6 +307,8 @@ def move(n, mover, holding):
     before = n.node("replaceCHOP", "pose_before", start, loop)   # channels exist even before the loop has run
     anchor = n.hold("anchor", mover, holding)            # the hand, at the moment it grabbed
     base = n.hold("base", before, holding)               # the object, at that same moment
+    turn_anchor = n.hold("turn_anchor", mover, turning)  # rotation re-grabs on its own after every pause
+    turn_base = n.hold("turn_base", before, turning)
     n.column()
     part = lambda name, src, chans: n.pick(name, src, chans)  # noqa: E731
     diff = n.math("hand_moved", mover, anchor, chopop="sub")
@@ -303,11 +324,12 @@ def move(n, mover, holding):
     zoom = n.math("zoom_state", n.node("limitCHOP", "zoom_limit", zoom, type="clamp", min=ZOOM_RANGE[0],
                                        max=ZOOM_RANGE[1]), postoff=-1)
     n.column()
-    turned = n.node("limitCHOP", "turned", part("dangle", diff, ["yaw", "roll"]), type="loop", min=-180, max=180)
+    turned = n.math("hand_turned", mover, turn_anchor, chopop="sub")
+    turned = n.node("limitCHOP", "turned", part("dangle", turned, ["yaw", "roll"]), type="loop", min=-180, max=180)
     turned = n.deadzone("turn_dz", turned, ANGLE_DEADZONE)
     turn = n.merge("turn", n.math("turn_y", part("dyaw", turned, ["yaw"]), gain=YAW_GAIN),
                    n.math("turn_z", part("droll", turned, ["roll"]), gain=ROLL_GAIN))
-    rot = n.math("rot", part("base_rot", base, ["ry", "rz"]), turn, chopop="add")
+    rot = n.math("rot", part("base_rot", turn_base, ["ry", "rz"]), turn, chopop="add")
     n.column()
     # spin measured while holding (smoothed); after a fast flick it keeps turning and decays, a gentle release stops
     rot_before, spin_before = part("rot_before", before, ["ry", "rz"]), part("spin_before", before, ["vry", "vrz"])
@@ -320,7 +342,10 @@ def move(n, mover, holding):
     glide = n.math("glide", spin_before, n.merge("thrown2", thrown, thrown), chopop="mul")
     free = n.merge("pose_free", part("stay", before, ["x", "y", "zoom"]),
                    n.math("glide_rot", rot_before, glide, chopop="add"), n.math("glide_decay", glide, gain=DAMP))
-    held = n.merge("pose_held", xy, zoom, rot, spin)
+    turning_now = n.rename("rot_follow", n.merge("follow", rot, spin), pose_names[3:])
+    coasting = n.rename("rot_coast", n.merge("coast", n.math("coast_rot", rot_before, spin_before, chopop="add"),
+                                             n.math("coast_decay", spin_before, gain=COAST)), pose_names[3:])
+    held = n.merge("pose_held", xy, zoom, n.blend("rot_held", turning, coasting, turning_now))
     pose = n.blend("pose", holding, n.rename("free", free, pose_names), n.rename("held", held, pose_names))
     for o in (pose, holding):                            # Reset: forget the pose and let go, so the hand re-anchors
         expr(o, gain="0 if parent().par.Reset else 1")
@@ -450,8 +475,8 @@ def build(camera=False):
     raw = measure(n, hand_source(n))
     feats, slices = smooth(n, raw)
     n.column()
-    raw, mover, holding = grab(n, raw, feats)
-    parts = move(n, mover, holding)
+    raw, mover, holding, turning = grab(n, raw, feats)
+    parts = move(n, mover, holding, turning)
     cursor_outs, down = cursors(n, raw, feats, slices)
     control_outs, both = controls(n, raw, feats, down)
     lens_outs = lens(n, feats, both)
