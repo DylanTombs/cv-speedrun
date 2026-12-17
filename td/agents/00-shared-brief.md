@@ -9,7 +9,7 @@ Project: `/Users/dylantombs/cv-speedrun`, a "visual computing speedrun" reel. Th
   Select, Merge), POPs (TouchDesigner's GPU particles), SOPs, GLSL TOP/MAT/POP and TOPs.
 - Python is allowed only to build the network (a `build()` script run once from the Textport) and for
   small event callbacks such as key presses.
-- The old Python versions in `td/callbacks/*.py` and `cvspeedrun/demos/*.py` show the behaviour and
+- The Python versions in `cvspeedrun/demos/*.py` show the behaviour and
   tuning to reproduce. Treat them as a spec, not code to call.
 
 ## Hands: the MediaPipe TouchDesigner plugin
@@ -28,8 +28,7 @@ Project: `/Users/dylantombs/cv-speedrun`, a "visual computing speedrun" reel. Th
 - Every effect reads hands only from `/project1/cvs_hands/out`, using the names in the contract
   below. **It is built** (`td/build_hands.py`), so no stand-in is needed. Read it through a single
   `hands_in` Select CHOP.
-- Don't call `tdkit.hands()`, `tdkit.camera_feed()` or `tdkit.shared_camera()`: they bring back the old
-  Python hands, or open a second camera. The webcam picture is `/project1/MediaPipe/video`, already mirrored.
+- The webcam picture is `/project1/MediaPipe/video`, already mirrored.
 
 ## Save time: use these, don't rediscover them
 - **Test without clicking or a camera:** `python3 td/bench/bench.py start`, then
