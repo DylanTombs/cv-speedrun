@@ -30,6 +30,29 @@ Project: `/Users/dylantombs/cv-speedrun`, a "visual computing speedrun" reel. Th
   stand-in (a Mouse In CHOP or Constant CHOP renamed to the contract names). Feed your effect from a
   single `hands_in` Select CHOP, so switching to the real hands is one path change.
 
+## Start from proven work, don't invent
+Others' reels look good because they tweak proven networks, so do the same:
+1. Find the closest existing example.
+2. Load it into your container (`parent.loadTox(path)`), or rebuild its nodes in your build script.
+3. Get it running.
+4. Change it one step at a time, looking at the result after each change.
+
+Sources on this Mac (free, made by Derivative for this build, no download needed):
+- **POP snippets:** 106 small example networks in `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Learn/OPSnippets/Snippets/POP/`, also in TouchDesigner under
+  Help → OP Snippets → POP. For example: `particlePOP`, `forcePOP`, `forceradialPOP`, `noisePOP`,
+  `fieldPOP`, `proximityPOP`, `trailPOP`, `feedbackPOP`, `pointfileinPOP`, `pointgeneratorPOP`,
+  `lookuptexturePOP` and `glslPOP`.
+- **Palette:** `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/POPs/pointRender.tox` (a polished point renderer) and
+  `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/Tools/particlesGpu.tox`.
+- **Hand tracking:** the MediaPipe plugin's own components in `/Users/dylantombs/cv-speedrun/third_party/mediapipe-td/toxes/` (`MediaPipe.tox`,
+  `hand_tracking.tox`) and its example project `/Users/dylantombs/cv-speedrun/third_party/mediapipe-td/MediaPipe TouchDesigner.toe`.
+
+Online projects: tell Dylan before downloading, and check the licence. If there is none, use it as a
+visual reference only and don't copy its files. Projects that need an Nvidia GPU (Flex) won't run on
+this Mac.
+
+Tell Dylan which example you started from, so he can see what changed.
+
 ## Hands contract: `/project1/cvs_hands/out` (one sample, all channels always present)
 Positions are mirrored like a selfie, so screen-left is the user's left.
 

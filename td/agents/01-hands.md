@@ -8,6 +8,19 @@ contract at `/project1/cvs_hands/out`, using CHOP nodes only.
 **Own:** `td/build_hands.py` (new). You may delete `td/callbacks/hands_mp.py` once your version
 works. Branch: `td/hands`.
 
+**Start from:** the plugin itself.
+1. Open `/Users/dylantombs/cv-speedrun/third_party/mediapipe-td/MediaPipe TouchDesigner.toe`. Do this after asking Dylan, because it turns the camera on.
+2. Look at how its `hand_tracking` example reads the MediaPipe component's output.
+3. Copy the same wiring into `/project1/cvs_hands`.
+4. Use the plugin's own channels where they exist rather than recalculating them:
+   - `Closed_Fist` and `Open_Palm` scores for the grab and release;
+   - `pinch_midpoint:distance` for pinching;
+   - `h1h2:distance` between the hands;
+   - "Lockhandedness" for stable left and right.
+5. Use the MIT-licensed project
+   https://github.com/AthanasiaNicolaou/touchdesigner-hand-tracking-effects as a reference for
+   plugin wiring in a recent build. Ask before cloning it.
+
 **Behaviour to reproduce** (spec: `td/callbacks/hands_mp.py`, `cvspeedrun/demos/manipulate.py`,
 `cvspeedrun/demos/controls.py`):
 - **Roles:** the right hand moves things and the left hand does the controls. A single hand moves.

@@ -8,6 +8,13 @@ fully node-driven and make it look great.
 
 **Own:** `td/build_lens.py`, `td/shaders/lens.glsl`, anything under `td/lens/`. Branch: `td/lens`.
 
+**Start from:** the existing shader, `td/shaders/lens.glsl`, which already works.
+
+For the look and feel, use https://github.com/hydroflower/glitch-portal as a visual reference. It
+is a glitch window between the thumbs and index fingers, built with the MediaPipe plugin. Read its
+`glitch_portal_setup.py` to see how it reads the plugin's channels and masks the window. It has no
+licence, so learn from it and don't copy it.
+
 **Behaviour** (spec: `cvspeedrun/demos/lens.py`):
 - The window corners come from `lens_c0x`…`lens_c3y`, and the effect shows only while `lens_active`
   is on.

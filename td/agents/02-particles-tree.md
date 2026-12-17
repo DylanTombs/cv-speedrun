@@ -19,6 +19,26 @@ on that site.
    (Movie File Out, frame by frame, at higher quality).
 3. Tell him your plan before building.
 
+**Start from** (assemble these; don't invent the particle system):
+- **Tree shape:** a free low-poly tree model (.obj, CC0, e.g. from Poly Pizza or Kenney; ask before
+  downloading). Turn it into dense points, following the "POPs: Point Cloud from 3D model" recipe
+  (File In POP → points → Noise POP; https://lab.arts.ac.uk/books/touchdesigner/page/pops-point-cloud-from-3d-model).
+  `pointfileinPOP` and `pointgeneratorPOP` snippets show the point generation. Alternatively, build
+  a spiral cone of points with nodes if that looks better.
+- **Hand-as-mouse push and swirl:** the `forceradialPOP`, `forcePOP`, `fieldPOP` and `noisePOP`
+  snippets in `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Learn/OPSnippets/Snippets/POP/`. Drive the force's centre from `cursor_r_tx`/`cursor_r_ty`, and let points
+  spring back to their rest positions (`feedbackPOP` or the Particle POP with a target attraction).
+- **Snow and flow:** curl noise, as in
+  https://github.com/AtsuyaTsuchida/curl-noise-from-scratch-touchdesigner (POPs, saved on macOS
+  with build 2025.33230). It has no licence, so follow the technique and don't copy the file.
+- **Rendering:** `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/POPs/pointRender.tox` for fine, soft, glowing points, plus a Bloom TOP.
+- **Free example files** (Patreon, free; ask Dylan): Parse/Error's "Introduction to POPs" Paris 2025
+  files (particle system, proximity, trails):
+  https://derivative.ca/community-post/asset/introduction-pops-example-files-touchdesigner-summer-event-paris-2025/72388
+- **Paid shortcut, only if Dylan wants it:** Anya Maryina's mouse-interactive particles .toe (about
+  €10), https://anyamaryina.gumroad.com/l/interactiveparticles_mouse. Swap its mouse for the
+  fingertip.
+
 **The look:**
 - A decorated tree, not plain white:
   - deep green needles;

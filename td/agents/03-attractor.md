@@ -8,6 +8,13 @@ nothing calculated in Python each frame.
 **Own:** `td/build_attractor.py` (rewrite it), anything under `td/attractor/`. You may delete
 `td/callbacks/lorenz.py` when done. Branch: `td/attractor`.
 
+**Start from:** these snippets in `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Learn/OPSnippets/Snippets/POP/`:
+- `feedbackPOP`: a point that integrates its own position each frame;
+- `trailPOP`: a trail of past positions;
+- `glslPOP`: the RK4 step for the Lorenz system.
+
+Render with `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/POPs/pointRender.tox`, or as a line, for a fine, clean trail.
+
 **Behaviour** (spec: `td/callbacks/lorenz.py`, `cvspeedrun/demos/attractor.py`,
 `cvspeedrun/demos/hands_demo.py`):
 - **The system:** the Lorenz system with σ=10, β=8/3, and ρ in the range 12–38. Below about 24.74

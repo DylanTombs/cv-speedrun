@@ -8,6 +8,13 @@ depth video. Hands rotate, zoom and burst it. Build it with POPs, the GPU, at hi
 **Own:** `td/build_depth.py` (rewrite it), anything under `td/depth/`. You may delete
 `td/callbacks/cloud.py` when done. Branch: `td/depth`.
 
+**Start from:**
+- `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Learn/OPSnippets/Snippets/POP/lookuptexturePOP.tox`, which samples a video's colour and depth onto points;
+- `pointgeneratorPOP`, for the grid;
+- `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/POPs/pointRender.tox`, for rendering;
+- `/Applications/TouchDesigner.app/Contents/Resources/tfs/Samples/Palette/Techniques/kinectPointcloud.tox`, a ready-made depth-image-to-point-cloud network to adapt
+  for the depth video.
+
 **Inputs:**
 - `videos/depth.mp4`, supplied by Dylan.
 - `cache/depth_<stem>_depth.mp4`, a greyscale depth video made offline by
