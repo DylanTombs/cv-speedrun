@@ -10,7 +10,7 @@ Every prompt points to `00-shared-brief.md` for the hands contract, rules and go
 | done | `03-attractor.md` | Lorenz attractor you hold | none |
 | done | `04-lens.md` | two-hand effect window | none |
 | built | `05-depth-cloud.md` | point cloud from your clip | your clip, then `./run prepare depth` |
-| 2 | `06-show.md` | cleanup: old Python hands, README | 01–05 merged |
+| done | `06-show.md` | cleanup: old Python hands, README | 01–05 merged |
 
 Tips:
 - **Testing without a camera:** `python3 td/bench/bench.py` builds an effect with fake hands and saves pictures.
